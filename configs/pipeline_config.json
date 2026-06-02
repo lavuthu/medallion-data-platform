@@ -1,0 +1,56 @@
+{
+  "env": "databricks",
+  "storage_base": "abfss://datalake@yourstorageaccount.dfs.core.windows.net",
+  "bronze_tables": [
+    {
+      "name": "customers",
+      "mode": "auto_loader",
+      "format": "json",
+      "source_path": "abfss://datalake@yourstorageaccount.dfs.core.windows.net/raw/customers/",
+      "bronze_path": "abfss://datalake@yourstorageaccount.dfs.core.windows.net/bronze/customers/"
+    },
+    {
+      "name": "transactions",
+      "mode": "auto_loader",
+      "format": "parquet",
+      "source_path": "abfss://datalake@yourstorageaccount.dfs.core.windows.net/raw/transactions/",
+      "bronze_path": "abfss://datalake@yourstorageaccount.dfs.core.windows.net/bronze/transactions/"
+    },
+    {
+      "name": "products",
+      "mode": "batch",
+      "format": "csv",
+      "source_path": "abfss://datalake@yourstorageaccount.dfs.core.windows.net/raw/products/",
+      "bronze_path": "abfss://datalake@yourstorageaccount.dfs.core.windows.net/bronze/products/"
+    }
+  ],
+  "silver_tables": [
+    {
+      "name": "customers",
+      "bronze_path": "abfss://datalake@yourstorageaccount.dfs.core.windows.net/bronze/customers/",
+      "silver_path": "abfss://datalake@yourstorageaccount.dfs.core.windows.net/silver/customers/",
+      "quarantine_path": "abfss://datalake@yourstorageaccount.dfs.core.windows.net/quarantine/customers/",
+      "pk_cols": ["customer_id"],
+      "scd_type": 2,
+      "tracked_cols": ["email", "phone", "address", "tier"],
+      "dq_rules": [
+        { "name": "not_null_customer_id", "condition": "customer_id IS NOT NULL" },
+        { "name": "valid_email", "condition": "email LIKE '%@%.%'" },
+        { "name": "positive_age", "condition": "age > 0 AND age < 120" }
+      ]
+    },
+    {
+      "name": "transactions",
+      "bronze_path": "abfss://datalake@yourstorageaccount.dfs.core.windows.net/bronze/transactions/",
+      "silver_path": "abfss://datalake@yourstorageaccount.dfs.core.windows.net/silver/transactions/",
+      "quarantine_path": "abfss://datalake@yourstorageaccount.dfs.core.windows.net/quarantine/transactions/",
+      "pk_cols": ["transaction_id"],
+      "scd_type": 1,
+      "dq_rules": [
+        { "name": "not_null_transaction_id", "condition": "transaction_id IS NOT NULL" },
+        { "name": "positive_amount", "condition": "amount > 0" },
+        { "name": "valid_status", "condition": "status IN ('completed', 'pending', 'failed', 'refunded')" }
+      ]
+    }
+  ]
+}
